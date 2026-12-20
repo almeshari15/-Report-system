@@ -82,6 +82,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px;background:#fff}table
 .sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0;z-index:5}
 #rf input.filled,#rf textarea.filled{border:2px solid #02A058!important;background:#F3FBF6}
 label.btn{display:inline-flex;margin-inline-end:6px}
+.cropwrap{margin-top:12px}.cropbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.cropcv{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;touch-action:none;background:#fff;cursor:crosshair}
+.btn.picked{box-shadow:0 0 0 3px #02A058}
 #rf input.ai,#rf textarea.ai{border:2px solid #E0A100!important;background:#FFF8E1!important}
 .checks label.ai{border:2px solid #E0A100;background:#FFF8E1}
 .rvcard{width:min(680px,100%)!important;max-height:90vh;overflow:auto}
@@ -223,6 +226,7 @@ async function vNew(){
   <div class="card step"><h2><span class="sn">1</span> صوّر الإشعار أو المحضر</h2>
    <p class="hint" style="margin-top:0">صوّر الإشعار (أو أكثر من صفحة) وصور المخالفة تحت، وبعدها اضغط "استخراج البيانات". البرنامج يقرأ الصور ويعبّي اللي يلقاه، وأنت تراجع وتعدّل.</p>
    <div class="photos" id="nphs"></div>
+   <div id="cropwrap" class="cropwrap"></div>
    <label class="btn ghost" style="margin-top:10px;cursor:pointer">📷 تصوير الإشعار<input type="file" id="nin" accept="image/*" capture="environment" multiple hidden></label>
    <label class="btn ghost" style="margin-top:10px;cursor:pointer">إرفاق من المعرض<input type="file" id="nin2" accept="image/*" multiple hidden></label></div>
   <div class="card step"><h2><span class="sn">2</span> صور المخالفة</h2>
@@ -232,7 +236,7 @@ async function vNew(){
    <label class="btn ghost" style="margin-top:10px;cursor:pointer">إرفاق من المعرض<input type="file" id="pin2" accept="image/*" multiple hidden></label></div>
   <div class="card step ex"><div class="row between"><h2 style="margin:0"><span class="sn">3</span> استخراج البيانات من الصور</h2>
    <button type="button" class="btn dark" data-act="extract">✨ استخراج البيانات</button></div>
-   <p class="hint" id="exmsg" style="margin:8px 0 0">${ai?'يقرأ الإشعار وصور المخالفة ويعبّي الخانات الفاضية. الخانات اللي عبّيتها بنفسك ما تتغير.':'يقرأ الإشعار داخل جهازك (بدون Claude) ويعبّي اللي يتعرّف عليه، وأنت تعدّل الأغلاط.'}</p></div>
+   <p class="hint" id="exmsg" style="margin:8px 0 0">${ai?'يقرأ الإشعار وصور المخالفة ويعبّي الخانات الفاضية. الخانات اللي عبّيتها بنفسك ما تتغير.':'بدون Claude: استخدم قراءة الأرقام فوق — اختر الخانة وحدد مكانها في صورة الإشعار.'}</p></div>
   <div class="card" id="ocrwrap" hidden><h2>النص المقروء من الإشعار</h2><p class="hint" style="margin-top:0">انسخ منه أي معلومة ما انعبّت، أو صحّح منه الأغلاط.</p><textarea id="ocrtext" style="min-height:160px"></textarea></div>
   <div class="card"><h2><span class="sn">4</span> بيانات المحضر</h2><div class="f">${inp('minute_no','رقم المحضر','dir="ltr" placeholder="IV-CR-0000"')}${inp('minute_date','تاريخ المحضر','type="date"')}${inp('fac_uid','الرقم الموحد','dir="ltr" inputmode="numeric"')}${inp('cr_no','السجل التجاري','dir="ltr" inputmode="numeric"')}${inp('author','اسم المفتش (معد التقرير)')}</div></div>
   <div class="card"><h2>معلومات المنشأة</h2><div class="f">${inp('fac_name','اسم المنشأة في السجل التجاري','wide')}${inp('region','المنطقة')}${inp('city','المدينة','list="cities"')}
@@ -254,6 +258,7 @@ async function vNew(){
 const vehRows=vs=>(vs&&vs.length?vs:[{}]).map(v=>`<div class="f veh" style="margin-bottom:8px"><div><input name="vtype" list="vts" value="${esc(v.type||'')}" placeholder="نوع المركبة"></div><div><input name="vplate" value="${esc(v.plate||'')}" placeholder="اللوحة: أ ص ص 4822"></div></div>`).join('');
 
 function drawPhotos(){
+  if($('cropwrap')&&$('cropwrap').dataset.n!==String(DRAFT.notice.length)){$('cropwrap').dataset.n=DRAFT.notice.length;CROP.idx=Math.min(CROP.idx,Math.max(0,DRAFT.notice.length-1));drawCrop()}
   if($('nphs')) $('nphs').innerHTML=DRAFT.notice.map((p,i)=>`<div class="ph"><img src="${p.url||(p.url=URL.createObjectURL(p.blob))}" alt="صورة الإشعار"><div><b>الإشعار ${DRAFT.notice.length>1?'('+(i+1)+')':''}</b><div class="row" style="gap:4px;margin-top:4px"><button type="button" class="btn ghost sm" data-act="nrm" data-i="${i}">حذف</button></div></div></div>`).join('')||'<p class="hint" style="margin:0">ما فيه صورة إشعار بعد.</p>';
   if($('phs')) $('phs').innerHTML=DRAFT.photos.map((p,i)=>`<div class="ph"><img src="${p.url||(p.url=URL.createObjectURL(p.blob))}" alt=""><div><b>صورة (${i+2})</b><input data-cap="${i}" list="caps" value="${esc(p.cap||'')}" placeholder="وصف الصورة"><div class="hint">${p.lat!=null?`<bdi class="n">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</bdi>`:'بدون إحداثيات'}</div><div class="row" style="gap:4px;margin-top:4px"><button type="button" class="btn ghost sm" data-act="up" data-i="${i}" ${i?'':'disabled'}>↑</button><button type="button" class="btn ghost sm" data-act="rm" data-i="${i}">حذف</button></div></div></div>`).join('')||'<p class="hint" style="margin:0">ما فيه صور بعد.</p>';
   markFilled();
@@ -321,6 +326,7 @@ function parseNotice(ara,eng){
   out.vnos=[...vn];
   return out;
 }
+function pointToCrop(){const m=$('exmsg');if(!DRAFT.notice.length){m.textContent='صوّر الإشعار أول.';return}m.textContent='اختر الخانة (رقم المحضر، الرقم الموحد…) فوق صورة الإشعار، وحدد مكانها بإصبعك — يقرأ الأرقام بس. الأسماء اكتبها يدوياً.';const w=$('cropwrap');w&&w.scrollIntoView&&w.scrollIntoView({behavior:'smooth',block:'start'})}
 async function ocrExtract(btn){
   const msg=$('exmsg');
   const src=DRAFT.notice.length?DRAFT.notice:DRAFT.photos.slice(0,1);
@@ -341,12 +347,74 @@ async function ocrExtract(btn){
   btn.disabled=false; btn.textContent=bt;
 }
 
+/* ===== قراءة خانة محددة من الإشعار (أرقام فقط) ===== */
+const CF=[['minute_no','رقم المحضر','0123456789'],['fac_uid','الرقم الموحد','0123456789'],['cr_no','السجل التجاري','0123456789'],['contact_phone','الجوال','0123456789'],['minute_date','التاريخ','0123456789/-.'],['vnos','رقم المخالفة','0123456789'],['plate','أرقام اللوحة','0123456789'],['coords','الإحداثيات','0123456789.,']];
+let CROP={field:null,img:null,idx:0,box:null};
+let ENGW=null;
+async function engWorker(prog){
+  if(ENGW) return ENGW;
+  await loadScript(`https://cdn.jsdelivr.net/npm/tesseract.js@${OCR_V}/dist/tesseract.min.js`);
+  const kv=()=>new Promise((res,rej)=>{const r=indexedDB.open('keyval-store');r.onupgradeneeded=()=>r.result.createObjectStore('keyval');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  try{const k='./eng.traineddata',d=await kv();const has=await new Promise(r=>{const q=d.transaction('keyval').objectStore('keyval').get(k);q.onsuccess=()=>r(q.result!==undefined);q.onerror=()=>r(false)});
+    if(!has){const r=await fetch('ocr/eng.json');if(r.ok){const j=await r.json();const u=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));await new Promise(ok=>{const t=d.transaction('keyval','readwrite');t.objectStore('keyval').put(u,k);t.oncomplete=ok;t.onerror=ok})}}}catch(_){}
+  ENGW=await Tesseract.createWorker('eng',1,{workerPath:`https://cdn.jsdelivr.net/npm/tesseract.js@${OCR_V}/dist/worker.min.js`,corePath:`https://cdn.jsdelivr.net/npm/tesseract.js-core@${OCR_V}`,langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',logger:m=>{if(m&&m.status==='recognizing text'&&prog)prog(m.progress)}});
+  return ENGW;
+}
+function cropHTML(){
+  if(!DRAFT.notice.length) return '';
+  return `<div class="cropbar">${CF.map(([k,l])=>`<button type="button" class="btn ghost sm ${CROP.field===k?'picked':''}" data-act="cfield" data-k="${k}">${l}</button>`).join('')}</div>
+  <p class="hint" id="cropmsg">${CROP.field?'حدد بإصبعك مستطيل حول <b>'+esc((CF.find(c=>c[0]===CROP.field)||[])[1])+'</b> في صورة الإشعار.':'اختر الخانة، وبعدين حدد مكانها في صورة الإشعار — يقرأ الأرقام بس من المكان اللي حددته.'}</p>
+  ${DRAFT.notice.length>1?`<div class="row" style="gap:6px;margin:0 0 6px">${DRAFT.notice.map((_,i)=>`<button type="button" class="btn ghost sm ${CROP.idx===i?'picked':''}" data-act="cimg" data-i="${i}">صفحة ${i+1}</button>`).join('')}</div>`:''}
+  <canvas id="cropcv" class="cropcv"></canvas>`;
+}
+function drawCrop(){
+  const w=$('cropwrap'); if(!w) return; w.innerHTML=cropHTML(); const cv=$('cropcv'); if(!cv) return;
+  const p=DRAFT.notice[Math.min(CROP.idx,DRAFT.notice.length-1)]; const im=new Image();
+  im.onload=()=>{CROP.img=im;const W=Math.min(1100,im.width);cv.width=W;cv.height=Math.round(im.height*W/im.width);paint()};
+  im.src=p.url||(p.url=URL.createObjectURL(p.blob));
+  let st=null;
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener('pointerdown',e=>{if(!CROP.field){$('cropmsg').textContent='اختر الخانة أول من الأزرار فوق.';return}st=pt(e);CROP.box=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  cv.addEventListener('pointermove',e=>{if(!st)return;const q=pt(e);CROP.box=[Math.min(st[0],q[0]),Math.min(st[1],q[1]),Math.abs(q[0]-st[0]),Math.abs(q[1]-st[1])];paint();e.preventDefault()});
+  const end=()=>{if(!st)return;st=null;if(CROP.box&&CROP.box[2]>12&&CROP.box[3]>8)readBox();};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+}
+function paint(){const cv=$('cropcv');if(!cv||!CROP.img)return;const x=cv.getContext('2d');x.drawImage(CROP.img,0,0,cv.width,cv.height);if(CROP.box){x.fillStyle='rgba(0,195,177,.18)';x.fillRect(...CROP.box);x.strokeStyle='#00897F';x.lineWidth=3;x.strokeRect(...CROP.box)}}
+function cropBlob(){return new Promise(res=>{const cv=$('cropcv'),im=CROP.img,s=im.width/cv.width,[bx,by,bw,bh]=CROP.box.map(v=>v*s);
+  const pad=6*s, sx=Math.max(0,bx-pad), sy=Math.max(0,by-pad), sw=Math.min(im.width-sx,bw+pad*2), sh=Math.min(im.height-sy,bh+pad*2);
+  const k=Math.max(1,Math.min(4,120/sh)), c=document.createElement('canvas'); c.width=Math.round(sw*k)+40; c.height=Math.round(sh*k)+40;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,sx,sy,sw,sh,20,20,sw*k,sh*k);
+  try{const d=x.getImageData(0,0,c.width,c.height),p=d.data;let sum=0;for(let i=0;i<p.length;i+=4)sum+=.299*p[i]+.587*p[i+1]+.114*p[i+2];const thr=Math.min(170,sum/(p.length/4)*0.78);
+    for(let i=0;i<p.length;i+=4){const g=.299*p[i]+.587*p[i+1]+.114*p[i+2],v=g<thr?0:255;p[i]=p[i+1]=p[i+2]=v}x.putImageData(d,0,0)}catch(_){}
+  c.toBlob(res,'image/png')})}
+async function readBox(){
+  const [k,l,wl]=CF.find(c=>c[0]===CROP.field), msg=$('cropmsg');
+  msg.textContent='يقرأ '+l+'…';
+  try{
+    const W=await engWorker(p=>{msg.textContent=`يقرأ ${l}… ${Math.round(p*100)}%`});
+    await W.setParameters({tessedit_char_whitelist:wl,tessedit_pageseg_mode:'7'});
+    let t=(await W.recognize(await cropBlob())).data.text.replace(/\s+/g,'');
+    const f=$('rf'); let v=t;
+    if(k==='minute_no'){const d=t.replace(/\D/g,'');v=d?'IV-CR-'+d:''}
+    else if(k==='minute_date'){const m=t.match(/(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{1,4})/);v='';if(m){let [a,b,c]=[m[1],m[2],m[3]];if(a.length===4)v=`${a}-${b.padStart(2,'0')}-${c.padStart(2,'0')}`;else if(c.length===4)v=`${c}-${b.padStart(2,'0')}-${a.padStart(2,'0')}`;else if(c.length===2)v=`20${c}-${b.padStart(2,'0')}-${a.padStart(2,'0')}`}}
+    else if(k==='coords'){const m=t.match(/(\d{2}\.\d+)[,]?(\d{2}\.\d+)/);v=m?m[1]+', '+m[2]:t}
+    else v=t.replace(/\D/g,'');
+    if(!v){msg.textContent='ما قدرت أقرأ أرقام واضحة هنا — كبّر المستطيل شوي أو اكتبها يدوياً.';return}
+    if(k==='vnos'){const cb=f.querySelector(`[name=vnos][value="${v}"]`);if(cb){cb.checked=true;msg.textContent=`✓ اخترت المخالفة رقم (${v}) — تأكد منها تحت.`}else msg.textContent=`قرأت (${v}) وما لقيتها في قائمة المخالفات — اخترها يدوياً.`;return}
+    if(k==='plate'){const i=f.querySelector('[name=vplate]');if(i){i.value=(i.value.replace(/\d+/g,'').trim()+' '+v).trim();i.classList.add('filled');i.focus()}msg.textContent=`✓ أرقام اللوحة: ${v} — أضف الحروف بنفسك.`;return}
+    const el=f.elements[k]; el.value=v; el.classList.add('filled');
+    let warn=''; if(k==='fac_uid'&&!/^7\d{9}$/.test(v))warn=' (لازم 10 أرقام ويبدأ بـ 7 — صحّحه)'; if(k==='contact_phone'&&!/^05\d{8}$/.test(v))warn=' (الجوال لازم 10 أرقام يبدأ بـ 05 — صحّحه)';
+    msg.innerHTML=`✓ ${esc(l)}: <bdi dir="ltr"><b>${esc(v)}</b></bdi>${esc(warn)} — تقدر تعدّله في خانته تحت. اختر الخانة اللي بعدها.`;
+    el.scrollIntoView&&0;
+  }catch(e){msg.textContent='تعذّرت القراءة (تحتاج إنترنت أول مرة) — اكتبها يدوياً.'}
+}
+
 /* ===== استخراج البيانات من الإشعار والصور ===== */
 async function extract(btn){
   const msg=$('exmsg'); syncCaps();
-  if(!SMP) return ocrExtract(btn);
+  if(!SMP) return pointToCrop();
   if(!DRAFT.notice.length&&!DRAFT.photos.length){msg.textContent='صوّر الإشعار أو أرفق صور أول.';return}
-  const lim=await SMP.limits().catch(()=>null); if(!lim||!lim.images) return ocrExtract(btn);
+  const lim=await SMP.limits().catch(()=>null); if(!lim||!lim.images) return pointToCrop();
   const max=lim.images.maxCount||5, nN=Math.min(DRAFT.notice.length,max), ph=DRAFT.photos.slice(0,max-nN);
   const imgs=[...DRAFT.notice.slice(0,nN),...ph].map(p=>p.blob);
   btn.disabled=true; const bt=btn.textContent; btn.textContent='جاري القراءة…'; msg.textContent='يقرأ الصور… (قد يأخذ دقيقة)';
@@ -368,7 +436,7 @@ async function extract(btn){
     if(x&&Array.isArray(x.captions)) ph.forEach((p,i)=>{const c=typeof x.captions[i]==='string'?x.captions[i].trim().slice(0,80):'';if(!p.cap&&c)p.cap=c});
     drawPhotos(); msg.textContent=n?`✓ تم تعبئة ${n} خانة من الصور — راجعها وعدّل أي شي غلط.`:'ما لقيت بيانات واضحة في الصور — عبّيها يدوياً.';
   }catch(e){
-    if(e&&['not_granted','sampling_disabled','images_unavailable','capability_disabled'].includes(e.code)){btn.disabled=false;btn.textContent=bt;return ocrExtract(btn)}
+    if(e&&['not_granted','sampling_disabled','images_unavailable','capability_disabled'].includes(e.code)){btn.disabled=false;btn.textContent=bt;return pointToCrop()}
     msg.textContent=({not_granted:'ما تم السماح لـ Claude بقراءة الصور.',rate_limited:'وصلت حد الاستخدام مؤقتاً — جرّب بعد شوي.',invalid_json:'ما قدرت أفهم الصور — جرّب صورة أوضح للإشعار.',image_rejected:'وحدة من الصور غير مقبولة — جرّب صورة ثانية.',refused:'ما قدرت أقرأ هذي الصور.'})[e&&e.code]||'تعذّر الاستخراج — عبّي البيانات يدوياً.';
   }
   btn.disabled=false; btn.textContent=bt;
@@ -410,6 +478,8 @@ document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]'); if(g){e.preventDefault();go(g.dataset.go,g.dataset.p||null);return}
   const a=e.target.closest('[data-act]'); if(!a) return; const act=a.dataset.act;
   if(act==='extract') extract(a);
+  if(act==='cfield'){CROP.field=a.dataset.k;CROP.box=null;document.querySelectorAll('[data-act=cfield]').forEach(b=>b.classList.toggle('picked',b===a));const m=$('cropmsg');if(m)m.innerHTML='حدد بإصبعك مستطيل حول <b>'+esc(a.textContent)+'</b> في صورة الإشعار.';paint()}
+  if(act==='cimg'){CROP.idx=+a.dataset.i;CROP.box=null;drawCrop()}
   if(act==='okai'){document.querySelectorAll('#rf .ai').forEach(x=>x.classList.remove('ai'));markFilled()}
   if(act==='saveonly') save(false,a);
   if(act==='word'){const r=await getReport(+a.dataset.id);if(!r)return;const t=a.textContent;a.disabled=true;a.textContent='…';try{await download(r);FLASH=['ok','تم تنزيل التقرير']}catch(e){FLASH=e&&e.code==='declined'?null:['err','التنزيل من هذا الرابط مسموح لموظفي المنظمة فقط — استخدم نسخة البرنامج المستضافة خارج Claude.']}a.disabled=false;a.textContent=t;if(FLASH)render()}
