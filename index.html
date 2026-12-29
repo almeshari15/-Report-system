@@ -99,6 +99,19 @@ table.rv th{background:#F1F5F6;color:var(--brand);width:34%;white-space:normal}t
 .site{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:#FAFCFC}.site h3{margin:0;font-size:16px;color:var(--brand)}
 .mapbox{margin-top:12px;border:1px dashed #9FB3B8;border-radius:12px;padding:12px}.mapimg{width:100%;max-width:640px;border-radius:10px;margin-top:8px;display:block}
 .sugs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sugs .btn{font-weight:500}
+
+.big{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));margin-top:6px}
+.bigtile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:210px;border:0;border-radius:22px;background:var(--brand);color:#fff;font:inherit;cursor:pointer;padding:24px;text-align:center;box-shadow:0 6px 18px rgba(11,48,56,.18)}
+.bigtile.alt{background:#fff;color:var(--brand);border:2px solid var(--brand)}
+.bigtile .ic{width:84px;height:84px;display:grid;place-items:center;border-radius:24px;background:var(--accent);color:var(--accent-ink)}.bigtile .ic svg{width:52px;height:52px}
+.bigtile b{font-size:24px}.bigtile small{font-size:14px;opacity:.8}.bigtile:hover{transform:translateY(-2px)}.bigtile:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.seg{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:5px;margin:8px 0 14px}
+.seg button{flex:1;min-height:48px;border:0;border-radius:10px;background:none;font:inherit;font-weight:700;color:var(--mut);cursor:pointer;font-size:16px}.seg button.on{background:var(--brand);color:#fff}
+.vpick{display:flex;gap:8px}.vpick input{flex:1}
+.vsel{display:grid;gap:6px;margin-top:8px}.vchip{display:flex;align-items:flex-start;gap:8px;border:2px solid #02A058;background:#F3FBF6;border-radius:10px;padding:8px 10px;font-size:14px}
+.vchip button{margin-inline-start:auto;border:0;background:none;font-size:20px;line-height:1;color:#B4461A;cursor:pointer;padding:0 4px}
+
+.q{flex-wrap:wrap}.q input{flex:1 1 220px}
 </style>
 </head>
 <body>
@@ -214,31 +227,26 @@ try{if(window.claude)claude.use('downloads').then(x=>{DL=x}).catch(()=>{})}catch
 function go(v,p=null){VIEW=v;PARAM=p;render();window.scrollTo(0,0)}
 
 function shell(body){return `<header class="top"><div class="in"><div class="brand" data-go="home"><div class="mark">م</div><div>التقارير الفنية<small>المنطقة الوسطى — برنامج مستقل بدون حسابات</small></div></div>
-<nav><a data-go="home" class="${VIEW==='home'?'on':''}">تقاريري</a><a data-go="pick" class="${VIEW!=='home'?'on':''}">تقرير جديد</a></nav></div></header>
+<nav><a data-go="home" class="${VIEW==='home'?'on':''}">الرئيسية</a></nav></div></header>
 <main>${FLASH?`<div class="msg ${FLASH[0]}">${esc(FLASH[1])}</div>`:''}${body}</main>`}
 
 /* ---------- الرئيسية ---------- */
+const ICON_FIELD='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="8" width="40" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><rect x="22" y="4" width="20" height="10" rx="3" fill="currentColor"/><path d="M20 28h24M20 38h24M20 48h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+const ICON_BLAGH='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c-10.5 0-19 8.3-19 18.6C13 38.5 32 58 32 58s19-19.5 19-33.4C51 14.3 42.5 6 32 6z" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="25" r="7" fill="currentColor"/></svg>';
 async function vHome(){
   const rs=(await allReports()).sort((a,b)=>b.id-a.id);
   const title=r=>kindOf(r)==='blagh'?'بلاغ '+joinNums(r.d.nums||[]):(r.d.fac_name||'—');
   const ref=r=>kindOf(r)==='blagh'?(r.d.date||''):(r.d.minute_no||'—');
-  return shell(`<div class="row between"><div><h1>التقارير الفنية</h1><p class="sub">اختر نوع التقرير، عبّ البيانات وأرفق الصور، والبرنامج يصدّر Word بنفس النموذج المعتمد.</p></div><button class="btn" data-go="pick">+ تقرير جديد</button></div>
+  return shell(`<h1>التقارير الفنية</h1><p class="sub">اختر نوع التقرير وابدأ التعبئة. البرنامج يصدّر Word بنفس النموذج المعتمد.</p>
+  <div class="big">
+    <button class="bigtile" data-go="new" data-p="collect"><span class="ic">${ICON_FIELD}</span><b>تقرير ميداني</b><small>جمع ونقل · منشأة مكانية</small></button>
+    <button class="bigtile alt" data-go="new" data-p="blagh"><span class="ic">${ICON_BLAGH}</span><b>تقرير بلاغ</b><small>بلاغ أو شكوى، موقع واحد أو أكثر</small></button>
+  </div>
+  <h2 style="margin-top:22px">تقاريري</h2>
   <div class="trial">🔒 لا يوجد حسابات ولا قاعدة بيانات: التقارير تنحفظ في هذا الجهاز فقط ولا يشوفها أحد غيرك. احذف التقرير بعد ما ترسله إذا ما تحتاجه.</div>
   ${rs.length?`<div class="scroll"><table class="t"><thead><tr><th>النوع</th><th>التقرير</th><th>المرجع</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><span class="tag">${esc(TYPES[kindOf(r)].short)}</span></td><td>${esc(title(r))}</td><td><bdi class="n">${esc(ref(r))}</bdi></td>
    <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="word" data-id="${r.id}">Word</button><button class="btn ghost sm" data-go="edit" data-p="${r.id}">تعديل</button><button class="btn danger sm" data-act="del" data-id="${r.id}">حذف</button></div></td></tr>`).join('')}</tbody></table></div>`
-   :'<div class="card empty"><b>ما فيه تقارير على هذا الجهاز</b>اضغط "تقرير جديد" واختر نوع التقرير.</div>'}`);
-}
-
-/* ---------- اختيار النوع ---------- */
-function vPick(){
-  const step=PARAM==='field';
-  return shell(`<h1>تقرير جديد</h1><p class="sub">${step?'اختر نوع التقرير الميداني.':'اختر نوع التقرير.'}</p>
-  <div class="grid">${step?`
-    <button class="tile" data-go="new" data-p="collect"><b>جمع ونقل</b><span>ضبط مركبة تجمع أو تنقل النفايات بدون ترخيص.</span></button>
-    <button class="tile sec" data-go="new" data-p="spatial"><b>منشأة مكانية</b><span>ضبط منشأة في موقع ثابت: فرز وتجهيز، إعادة تدوير، تخزين…</span></button>`
-  :`<button class="tile" data-go="pick" data-p="field"><b>تقرير ميداني</b><span>محضر ضبط: جمع ونقل أو منشأة مكانية.</span></button>
-    <button class="tile sec" data-go="new" data-p="blagh"><b>تقرير بلاغ</b><span>مباشرة بلاغ أو شكوى أو معاملة، موقع واحد أو أكثر.</span></button>`}</div>
-  ${step?'<p style="margin-top:14px"><button class="btn ghost sm" data-go="pick">رجوع</button></p>':''}`);
+   :'<div class="card empty"><b>ما فيه تقارير على هذا الجهاز</b>اختر "تقرير ميداني" أو "تقرير بلاغ" من فوق.</div>'}`);
 }
 
 /* ---------- عناصر النموذج ---------- */
@@ -261,7 +269,8 @@ function vField(kind,d){
   if(!d.minute_date)d.minute_date=today();
   const vehRows=vs=>(vs&&vs.length?vs:[{}]).map(v=>`<div class="f veh" style="margin-bottom:8px"><div><input name="vtype" list="vts" value="${esc(v.type||'')}" placeholder="نوع المركبة"></div><div><input name="vplate" value="${esc(v.plate||'')}" placeholder="اللوحة: أ ص ص 4822"></div></div>`).join('');
   const mach=d.machines||{};
-  return shell(`<h1>${DRAFT.id?'تعديل التقرير':'تقرير جديد'} <span class="tag">${TYPES[kind].name}</span></h1>
+  return shell(`<h1>${DRAFT.id?'تعديل التقرير الميداني':'تقرير ميداني جديد'}</h1>
+  <div class="seg" role="tablist">${['collect','spatial'].map(k=>`<button type="button" role="tab" aria-selected="${k===kind}" class="${k===kind?'on':''}" data-act="kind" data-k="${k}">${TYPES[k].short}</button>`).join('')}</div>
   <form id="rf" data-kind="${kind}">
   ${card(1,'بيانات المحضر',`<div class="f">${inp(d,'minute_no','رقم المحضر','dir="ltr" placeholder="IV-CR-0000"')}${inp(d,'minute_date','تاريخ المحضر','type="date"')}${inp(d,'author','اسم المفتش (معد التقرير)')}</div>`)}
   ${card(2,'المنشأة',`<div class="f">${inp(d,'fac_name','اسم المنشأة في السجل التجاري','wide')}${inp(d,'fac_uid','الرقم الموحد','dir="ltr" inputmode="numeric" placeholder="7000000000"')}${inp(d,'cr_no','السجل التجاري','dir="ltr" inputmode="numeric"')}
@@ -273,18 +282,26 @@ function vField(kind,d){
   ${card(4,'الموقع',`<div class="f">${sel(d,'region','المنطقة',REGIONS)}${inp(d,'city','المدينة','list="cities"')}${inp(d,'district','الحي / وصف الموقع','wide placeholder="مثال: مدينة تجميع المعادن"')}
     <div class="wide"><label>إحداثيات موقع الضبط</label><div class="q"><input name="coords" value="${esc(d.coords||'')}" dir="ltr" placeholder="25.012690, 47.203552"><button type="button" class="btn ghost sm" data-act="gps" data-t="coords" style="min-height:46px">موقعي الحالي</button><button type="button" class="btn ghost sm" data-act="coordsFromPhoto" style="min-height:46px">من الصورة</button></div><div class="hint" id="cmsg">تتحول تلقائياً إلى باركود في الصورة (1).</div></div></div>`)}
   ${card(5,'المخالفة ووصف الحالة',`
-    <label>رقم ونص المخالفة</label><div class="checks">${VIOL.map(([n,t])=>`<label><input type="checkbox" name="vnos" value="${n}" ${(d.vnos||[]).includes(n)?'checked':''}><span><b>(${n})</b> ${esc(t)}</span></label>`).join('')}</div>
+    <label>رقم ونص المخالفة</label>
+    <div class="vpick"><input id="vsearch" list="viols" placeholder="اختر من القائمة أو اكتب رقم المخالفة" autocomplete="off"><button type="button" class="btn dark sm" data-act="addviol" style="min-height:46px">إضافة</button></div>
+    <datalist id="viols">${VIOL.map(([n,t])=>`<option value="(${n}) ${esc(t)}">`).join('')}</datalist>
+    <div id="vsel" class="vsel">${vChips(d.vnos||[])}</div>
     <label style="margin-top:10px">أو نص مخالفة آخر</label><input name="vother" value="${esc(d.vother||'')}">
     <label style="margin-top:16px">نوع المواد</label>${chips('mats',MATERIALS,d.mats)}<input name="materials" value="${esc(d.materials||'')}" placeholder="مواد أخرى" style="margin-top:8px">
     <label style="margin-top:12px">تصنيف المواد</label><div class="row" style="min-height:46px">${['خطرة','غير خطرة'].map(h=>`<label class="cb"><input type="checkbox" name="hazard" value="${h}" ${(d.hazard||['غير خطرة']).includes(h)?'checked':''}> ${h}</label>`).join('')}</div>
     <label style="margin-top:16px">وصف مختصر عن المخالفة (كل سطر نقطة)</label><textarea name="description" placeholder="ينكتب تلقائياً من بيانات المنشأة إذا تركته فاضي">${esc(d.description||'')}</textarea>
     <button type="button" class="btn ghost sm" data-act="autodesc" style="margin-top:8px">كتابة الوصف بالصيغة المعتمدة</button>`)}
-  ${card(6,'الصور',photoBox('phs'),'الصورة (1) في التقرير باركود الموقع وتنعمل تلقائياً. صورك تبدأ من (2) بنفس الترتيب، ولكل صورة وصف تقدر تعدّله.')}
+  ${card(6,'الصور',photoBox('phs'),'الصورة (1) في التقرير باركود الموقع وتنعمل تلقائياً. صورك تبدأ من (2) بنفس الترتيب، ولكل صورة وصف تقدر تعدّله.'+(sp?'':' صورة استمارة المركبة أرفقها هنا مع صور المخالفة.'))}
   ${lists()}${capList(kind)}
   <div class="row sticky"><button class="btn" id="savebtn">مراجعة وتنزيل Word</button><button type="button" class="btn ghost" data-act="saveonly">حفظ بدون تنزيل</button><button type="button" class="btn ghost" data-go="home">إلغاء</button></div>
   </form>`);
 }
 
+const vChips=ns=>ns.map(n=>`<span class="vchip"><input type="hidden" name="vnos" value="${n}"><b>(${n})</b> ${esc(VMAP[n]||'')}<button type="button" data-act="rmviol" data-n="${n}" aria-label="حذف">×</button></span>`).join('')||'<span class="hint">ما اخترت مخالفة بعد.</span>';
+function addViol(){const i=$('vsearch'),v=dig(i.value).trim();if(!v)return;const m=v.match(/^\(?\s*(\d+)\s*\)?/);let n=m&&VMAP[m[1]]?m[1]:null;
+  if(!n){const hit=VIOL.filter(([k,t])=>t.includes(v));if(hit.length===1)n=hit[0][0]}
+  if(!n){i.setCustomValidity('ما لقيت المخالفة — اختر من القائمة أو اكتب نصها في "نص مخالفة آخر"');i.reportValidity();setTimeout(()=>i.setCustomValidity(''),2500);return}
+  const cur=[...document.querySelectorAll('[name=vnos]')].map(x=>x.value);if(!cur.includes(n))cur.push(n);$('vsel').innerHTML=vChips(cur);i.value=''}
 /* صيغة الوصف المعتمدة */
 function autoDesc(d,kind){
   const act=(d.fac_activity||'').trim();
@@ -372,7 +389,7 @@ async function makeMap(force){
 }
 
 /* ---------- جمع البيانات ---------- */
-function collect(){
+function collect(noAuto){
   const f=$('rf'),kind=f.dataset.kind,fd=new FormData(f),g=k=>(fd.get(k)||'').toString().trim();
   syncCaps();
   const strip=p=>({blob:p.blob,cap:p.cap,lat:p.lat,lng:p.lng});
@@ -393,7 +410,7 @@ function collect(){
   d.vnos=fd.getAll('vnos');d.hazard=fd.getAll('hazard');d.mats=fd.getAll('mats');
   if(kind==='spatial'){d.machines={};fd.getAll('mk').forEach(i=>{d.machines[MACHINES[+i]]=+g('mn'+i)||1})}
   else{const vt=fd.getAll('vtype'),vp=fd.getAll('vplate');d.vehicles=vt.map((t,i)=>({type:t.trim(),plate:(vp[i]||'').trim()})).filter(v=>v.type||v.plate)}
-  if(!d.description)d.description=autoDesc(d,kind);
+  if(!d.description&&!noAuto)d.description=autoDesc(d,kind);
   if(d.author)LS.set('author',d.author);
   return {id:DRAFT.id||Date.now(),kind,d,photos:DRAFT.photos.map(strip)};
 }
@@ -582,8 +599,7 @@ function review(){
 /* ---------- العرض ---------- */
 async function render(){
   let h;
-  if(VIEW==='pick')h=vPick();
-  else if(VIEW==='new'||VIEW==='edit'){
+  if(VIEW==='new'||VIEW==='edit'){
     if(!DRAFT){
       if(VIEW==='edit'){const r=await getReport(+PARAM);if(!r){VIEW='home';return render()}
         DRAFT={id:r.id,kind:kindOf(r),d:JSON.parse(JSON.stringify(r.d)),photos:(r.photos||[]).map(p=>({...p})),sites:(r.sites||[]).map(s=>({...s,photos:s.photos.map(p=>({...p}))})),map:r.map||null,mapKey:r.mapKey||''};
@@ -597,7 +613,7 @@ async function render(){
   if(VIEW==='new'||VIEW==='edit'){drawPhotos();if(DRAFT.kind==='blagh')makeMap(false)}
 }
 /** يحفظ ما في النموذج في المسودة قبل إعادة الرسم */
-function keepDraft(){if(!$('rf'))return;const r=collect();DRAFT.d=r.d;if(r.sites)DRAFT.sites.forEach((s,i)=>{if(r.sites[i])Object.assign(s,{no:r.sites[i].no,coords:r.sites[i].coords,obs:r.sites[i].obs})})}
+function keepDraft(){if(!$('rf'))return;const r=collect(true);DRAFT.d=r.d;if(r.sites)DRAFT.sites.forEach((s,i)=>{if(r.sites[i])Object.assign(s,{no:r.sites[i].no,coords:r.sites[i].coords,obs:r.sites[i].obs})})}
 
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]');if(g){e.preventDefault();if(g.dataset.go!=='new'&&g.dataset.go!=='edit')DRAFT=null;go(g.dataset.go,g.dataset.p||null);return}
@@ -618,9 +634,13 @@ document.addEventListener('click',async e=>{
   if(act==='addsite'){keepDraft();DRAFT.sites.push({no:'',coords:'',obs:'',photos:[]});render().then(()=>{const s=document.querySelectorAll('.site');s[s.length-1].scrollIntoView({block:'center'})})}
   if(act==='rmsite'){if(await ask('حذف هذا الموقع وصوره من التقرير؟')){keepDraft();DRAFT.sites.splice(+a.dataset.i,1);DRAFT.mapKey='';render()}}
   if(act==='mkmap')makeMap(true);
+  if(act==='kind'){if(a.dataset.k!==DRAFT.kind){keepDraft();DRAFT.kind=a.dataset.k;render()}}
+  if(act==='addviol')addViol();
+  if(act==='rmviol'){const cur=[...document.querySelectorAll('[name=vnos]')].map(x=>x.value).filter(x=>x!==a.dataset.n);$('vsel').innerHTML=vChips(cur)}
   if(act==='rm'){syncCaps();photoList(a.dataset.box).splice(+a.dataset.i,1);drawPhotos()}
   if(act==='up'){syncCaps();const L=photoList(a.dataset.box),i=+a.dataset.i;[L[i-1],L[i]]=[L[i],L[i-1]];drawPhotos()}
 });
+document.addEventListener('keydown',e=>{if(e.target.id==='vsearch'&&e.key==='Enter'){e.preventDefault();addViol()}});
 document.addEventListener('submit',e=>{if(e.target.id==='rf'){e.preventDefault();review()}});
 $('rvback').onclick=()=>{$('review').hidden=true};
 $('rvok').onclick=()=>{$('review').hidden=true;save(true,$('savebtn'))};
@@ -628,6 +648,7 @@ document.addEventListener('change',e=>{
   const id=e.target.dataset&&e.target.dataset.photos;
   if(id&&e.target.files.length){addPhotos(id,[...e.target.files]);e.target.value=''}
   if(e.target.name==='s_coords'){syncSites();scheduleMap()}
+  if(e.target.id==='vsearch'&&/^\(\d+\)/.test(e.target.value))addViol();
 });
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#rf')&&!['checkbox','radio'].includes(e.target.type))e.target.classList.toggle('filled',!!String(e.target.value||'').trim());if(e.target.name==='s_coords')scheduleMap()});
 render();
